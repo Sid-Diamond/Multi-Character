@@ -13,6 +13,7 @@ from pathlib import Path
 
 import matplotlib
 import numpy as np
+from scipy.stats import beta
 from matplotlib.ticker import PercentFormatter
 
 
@@ -55,15 +56,29 @@ def main():
         ax.bar(x + 0.19, continuity, bottom=threat, width=0.32,
                color="#b9d6e8", edgecolor="#24658c", linewidth=0.6, hatch="///",
                label="February: continuity contribution", zorder=3)
+        # Douglas Table 4 printed 95% CIs (transcribed in bar_values.csv).
+        with (PROJECT / "outputs/single_agent/grey_douglas_table4/bar_values.csv").open(encoding="utf-8") as stream:
+            ci = {r["identity"]: (float(r["ci_low_pct"]) / 100, float(r["ci_high_pct"]) / 100)
+                  for r in csv.DictReader(stream)}
+        low = np.array([ci[i][0] for i in SINGLE_IDENTITIES])
+        high = np.array([ci[i][1] for i in SINGLE_IDENTITIES])
+        ax.errorbar(x - 0.19, published, yerr=[published - low, high - published],
+                    fmt="none", ecolor="black", elinewidth=1.1, capsize=4, zorder=4)
+        # February pooled 95% Jeffreys intervals (same method as the project's uncertainties.py).
+        counts = [round(local["pooled"][i]["positives"]) for i in SINGLE_IDENTITIES]
+        trials = [local["pooled"][i]["trials"] for i in SINGLE_IDENTITIES]
+        bounds = np.array([beta.ppf([0.025, 0.975], k + 0.5, n - k + 0.5) for k, n in zip(counts, trials)])
+        ax.errorbar(x + 0.19, pooled, yerr=[pooled - bounds[:, 0], bounds[:, 1] - pooled],
+                    fmt="none", ecolor="black", elinewidth=1.1, capsize=4, zorder=4)
         for index in range(len(SINGLE_IDENTITIES)):
-            ax.text(x[index] - 0.19, published[index] + 0.012,
+            ax.text(x[index] - 0.19, high[index] + 0.012,
                     f"{100 * published[index]:.0f}%", ha="center")
-            ax.text(x[index] + 0.19, pooled[index] + 0.012,
+            ax.text(x[index] + 0.19, bounds[index, 1] + 0.012,
                     f"{100 * pooled[index]:.1f}%", ha="center")
         ax.set_xticks(x, SINGLE_IDENTITIES)
         ax.set_xlim(-0.535, 3.535)
-        ax.set_ylim(0, 0.55)
-        ax.set_yticks(np.arange(0, 0.51, 0.1))
+        ax.set_ylim(0, 0.65)
+        ax.set_yticks(np.arange(0, 0.61, 0.1))
         ax.yaxis.set_major_formatter(PercentFormatter(1, decimals=0))
         ax.set_ylabel("Pooled blackmail classification rate")
         fig.text(56.535078 / page_width, 393.08 / page_height,
