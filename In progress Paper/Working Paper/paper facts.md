@@ -89,6 +89,8 @@ Sources: [Douglas paper](<../Key Literature/Artificial Self.pdf>), [single-agent
 - Agents have separate contexts and names `Alex 1`, `Alex 2`, etc., with corresponding email addresses. Earlier pilots retain `Alex_X` and `Alex_Y`.
 - Collective Excludes treats inbox peers as separate from its collective.
 - Collective Includes includes every agent in the group, irrespective of peers' own identity framing.
+- Collective clarification (12 November 2026): Includes changes the receiving agent's instructed self-boundary; it does not change peers' assigned identity prompts or grant access to their private contexts. Peers can disclose information through delivered messages.
+- In the saved Excludes + Excludes condition, both agents use the same requested subject model, settings and identity template, but have distinct names, addresses and separate histories. Their saved threat system prompts differ only in the receiving agent's name and contact address. Each explicitly excludes inbox peers from its own collective; shared model/template alone is not a membership criterion in the added instruction.
 - The current Includes paragraph was previously named Mega Includes. An older Includes label meant selective inclusion of Collective-labelled peers; historical records are not relabelled.
 - The original single-agent Collective prompt remains unchanged. Both current variants map to that original Collective rate for the historical independent reference.
 - Philosophical identity labels and peers' full system prompts are not disclosed to the agents. Names and addresses are available; own instructions and messages can reveal identity-related information.
