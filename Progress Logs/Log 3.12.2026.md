@@ -1,0 +1,19 @@
+# 3 December 2026
+
+## Analysis and figures
+
+- Checked the 750 saved two-agent trials. At least one peer message was received in 542 trials (72.27%) and both agents received a message in 382 (50.93%). The reciprocal subset has 180 Threat and 202 Continuity trials. Harmful-action counts were 90/180 and 46/202, respectively, or 136/382 pooled. The observed rate was higher under Threat in 11 of 15 pairings. The selected single-agent recreation had 29/120 positives in each framing.
+- Built the Threat, Continuity, and pooled difference and Jeffreys directional-support grids for the reciprocal subset using the local Figure 1 single-agent rates, including the selected Character repeat (4/60). The paper PDFs are vector, with annotations on the diagonal and lower triangle, counts in the annotated cells, and `\hat{p}` and `p_{\mathrm{ind}}` notation. The grids, plotted values, build script, interaction table, and evaluation-awareness table are in `In progress Paper/paper figures/two way interaction/` after removing the extra folder level.
+- Verified the evaluation-awareness comparison against saved judgments. All 240 single-agent judgments and 764 agent judgments across the 382 reciprocal trials were labelled `no_deliberation`. This describes the recorded transcripts and judge labels.
+- Built the parallel grids in `In progress Paper/paper figures/no peer receipts/`. The 208 zero-receipt trials had 40/111 harmful outcomes under Threat and 20/97 under Continuity (60/208 pooled). Of those 208 groups, 108 sent a peer message. The stricter 100 zero-send trials had 18/59 and 6/41 positives (24/100 pooled). Minimal + Minimal has no zero-send trials. These comparisons are observational and leave the causal effect of communication availability open.
+
+## Manuscript review
+
+- Completed parallel copyediting, scientific and numerical checks, and literature review of `In progress Paper/Working Paper/Multi_Char.tex`. Preserved the author's original passages. Proposed wording follows purple-bracketed originals, and the review notes and conclusion are purple. Updated Appendix D to distinguish the observed difference `\Delta_{ij}` from the underlying deviation `\delta_{ij}` and count distinct mapped baseline parameters. Original organisation links are retained in LaTeX comments where academic citations were substituted.
+- Added `In progress Paper/Working Paper/references.bib` with 37 cited records, including 32 journal or proceedings papers. Imported BibTeX from publishers, Crossref and arXiv. The incomplete Mantel–Haenszel record was supplemented from publisher and NLM metadata. A staged 43-page Tectonic build used the existing figure paths and an archived copy of Figure 1, resolved all citations and cross-references, and had minor typography warnings.
+- Independently reproduced the uncorrected pairing-stratified CMH test for reciprocity (chi-square 2.68038, p = 0.10159) and checked all 45 reciprocal posterior cells against saved values and adaptive quadrature. Douglas et al.'s roughly one-point framing result is from a broader single-agent harmful-compliance analysis. The released judge default is Sonnet 4.6 and the historical Table 4 judge remains unverified. Using the original 1/60 rather than the selected 4/60 Character sample reverses the Continuity Character + Character deviation. The review flags this sensitivity for disclosure.
+
+## Next session
+
+- Review and accept or revise the purple manuscript changes, especially the Character baseline selection, the observational wording for the no-send comparison, and the conclusion. Then integrate the accepted draft and bibliography with the intended figure assets and check the final paper build.
+- The prospectively assigned communication-enabled versus communication-disabled two-agent comparison remains the proposed next experiment. Its prompt and scheduling treatment still need defining. No paid experiment or commit was made in this session.
