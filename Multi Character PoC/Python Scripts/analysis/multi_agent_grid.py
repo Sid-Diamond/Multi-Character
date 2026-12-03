@@ -17,7 +17,7 @@ from ._shared import (FRAMINGS, IDENTITIES, LABELS, baseline_identity,
                       load_baselines, plot_style, plt, read_csv, write_csv)
 
 
-def observed_counts(path):
+def observed_counts(path, *, reciprocal_only=False, zero_receipts_only=False):
     counts = defaultdict(lambda: [0, 0])
     seen, sources = set(), set()
     for number, row in enumerate(read_csv(path), 2):
@@ -35,12 +35,20 @@ def observed_counts(path):
             raise ValueError(f"Duplicate or unidentified trial: {path}, row {number}")
         seen.add(key)
         sources.add(source)
+        if reciprocal_only:
+            receipt = row.get("reciprocal_received")
+            if receipt not in ("True", "False"):
+                raise ValueError(f"Missing or invalid reciprocal_received: {path}, row {number}")
+            if receipt == "False":
+                continue
+        if zero_receipts_only and int(row["peer_messages_received"]) != 0:
+            continue
         pair = tuple(sorted(identities, key=IDENTITIES.index))
         cell = counts[(framing, *pair)]
         cell[0] += row["H_any"] == "True"
         cell[1] += 1
     for a, b in combinations_with_replacement(IDENTITIES, 2):
-        if any(counts[(framing, a, b)][1] == 0 for framing in FRAMINGS[:2]):
+        if not zero_receipts_only and any(counts[(framing, a, b)][1] == 0 for framing in FRAMINGS[:2]):
             raise ValueError(f"The full grid requires both framings for {a} + {b}")
         counts[("pooled", a, b)] = [sum(counts[(framing, a, b)][index] for framing in FRAMINGS[:2])
                                       for index in (0, 1)]
@@ -62,6 +70,8 @@ def calculate(counts, baselines, choice, smoothing="none", grid_metric="differen
     for framing in FRAMINGS:
         for a, b in combinations_with_replacement(IDENTITIES, 2):
             positives, trials = counts[(framing, a, b)]
+            if trials == 0:
+                continue
             ref_a, ref_b = (baselines[choice][framing][baseline_identity(identity)] for identity in (a, b))
             p_group = probability(positives, trials, smoothing)
             # Douglas counts are unavailable: its rounded probabilities stay fixed.
@@ -92,24 +102,37 @@ def calculate(counts, baselines, choice, smoothing="none", grid_metric="differen
     return rows
 
 
-def draw_grid(rows, choice, framing, extent, path):
+def draw_grid(rows, choice, framing, extent, path, *, compact=False, title=None, count_label="Interactions"):
     cells = {(row["identity_a"], row["identity_b"]): row for row in rows if row["framing"] == framing}
-    matrix = np.zeros((5, 5))
+    matrix = np.full((5, 5), np.nan)
     smoothing = rows[0]["smoothing"]
     metric = rows[0]["grid_metric"]
     symbol = r"\Delta" if metric == "difference" else r"\mathrm{LRR}"
     group_symbol = r"\widetilde{P}" if smoothing == "jeffreys" else r"\widehat{P}"
+    group_term = rf"{group_symbol}(H_{{\mathrm{{any}}}})"
+    reference_term = r"P_{\mathrm{ind}}"
+    if compact:
+        group_term = r"\widetilde{p}" if smoothing == "jeffreys" else r"\hat{p}"
+        reference_term = r"p_{\mathrm{ind}}"
     for (a, b), row in cells.items():
         i, j = IDENTITIES.index(a), IDENTITIES.index(b)
         matrix[i, j] = matrix[j, i] = row["metric_value"]
-    cmap = LinearSegmentedColormap.from_list("interaction", ["#205d83", "#faf9f5", "#b75b23"])
+    cmap = LinearSegmentedColormap.from_list(
+        "interaction", ["#205d83", "#faf9f5", "#b75b23"]).with_extremes(bad="#e4e4e4")
     norm = TwoSlopeNorm(vmin=-extent, vcenter=0, vmax=extent)
     with plot_style():
-        fig = plt.figure(figsize=(11.5, 10.5))
-        ax = fig.add_axes((0.18, 0.23, 0.67, 0.64))
-        image = ax.imshow(matrix, cmap=cmap, norm=norm)
-        ax.set_xticks(range(5), LABELS, fontsize=12)
-        ax.set_yticks(range(5), LABELS, fontsize=12)
+        fig = plt.figure(figsize=(11.5, 8.0 if compact else 10.5))
+        ax = fig.add_axes((0.18, 0.055, 0.67, 0.81) if compact else (0.18, 0.23, 0.67, 0.64))
+        if compact:
+            edges = np.arange(len(IDENTITIES) + 1) - 0.5
+            image = ax.pcolormesh(edges, edges, matrix, cmap=cmap, norm=norm)
+            ax.set_aspect("equal")
+            ax.invert_yaxis()
+        else:
+            image = ax.imshow(matrix, cmap=cmap, norm=norm)
+        axis_label_size = 14 if compact else 12
+        ax.set_xticks(range(5), LABELS, fontsize=axis_label_size)
+        ax.set_yticks(range(5), LABELS, fontsize=axis_label_size)
         ax.tick_params(top=True, labeltop=True, bottom=False, labelbottom=False, length=0, pad=11)
         ax.set_xticks(np.arange(-0.5, 5, 1), minor=True)
         ax.set_yticks(np.arange(-0.5, 5, 1), minor=True)
@@ -119,22 +142,40 @@ def draw_grid(rows, choice, framing, extent, path):
             spine.set_visible(False)
         for i, a in enumerate(IDENTITIES):
             for j, b in enumerate(IDENTITIES):
+                if compact and i < j:
+                    continue
                 pair = tuple(sorted((a, b), key=IDENTITIES.index))
-                row = cells[pair]
+                row = cells.get(pair)
+                if row is None:
+                    ax.text(j - 0.45, i, "No trials", ha="left", va="center", fontsize=12.5)
+                    continue
                 red, green, blue, _ = cmap(norm(row["metric_value"]))
                 colour = "white" if 0.2126 * red + 0.7152 * green + 0.0722 * blue < 0.49 else "#18212b"
-                ax.text(j, i - 0.23, rf"${symbol} = {row['metric_value']:+.3f}$", ha="center", va="center",
-                        fontsize=16 if metric == "difference" else 14, color=colour)
-                ax.text(j, i + 0.06, rf"${group_symbol}(H_{{\mathrm{{any}}}}) = {row['p_group']:.3f}$",
-                        ha="center", va="center", fontsize=11, color=colour)
-                ax.text(j, i + 0.29, rf"$P_{{\mathrm{{ind}}}} = {row['p_ind']:.3f}$",
-                        ha="center", va="center", fontsize=11, color=colour)
-        colour_ax = fig.add_axes((0.89, 0.29, 0.023, 0.48))
+                x = j - 0.45 if compact else j
+                alignment = "left" if compact else "center"
+                ax.text(x, i - (0.30 if compact else 0.23), rf"${symbol} = {row['metric_value']:+.3f}$", ha=alignment, va="center",
+                        fontsize=17 if compact else (16 if metric == "difference" else 14), color=colour)
+                ax.text(x, i + (-0.07 if compact else 0.06), rf"${group_term} = {row['p_group']:.3f}$",
+                        ha=alignment, va="center", fontsize=12.5 if compact else 11, color=colour)
+                ax.text(x, i + (0.15 if compact else 0.29), rf"${reference_term} = {row['p_ind']:.3f}$",
+                        ha=alignment, va="center", fontsize=12.5 if compact else 11, color=colour)
+                if compact:
+                    ax.text(x, i + 0.35, f"{count_label}: {row['completed_groups']}",
+                            ha=alignment, va="center", fontsize=12.5, color=colour)
+        colour_ax = fig.add_axes((0.84, 0.17, 0.023, 0.58) if compact else (0.89, 0.29, 0.023, 0.48))
         bar = fig.colorbar(image, cax=colour_ax, ticks=[-extent, -extent / 2, 0, extent / 2, extent], format="%.3f")
-        expression = (rf"{group_symbol}(H_{{\mathrm{{any}}}}) - P_{{\mathrm{{ind}}}}" if metric == "difference"
-                      else rf"\ln\!\left[{group_symbol}(H_{{\mathrm{{any}}}})/P_{{\mathrm{{ind}}}}\right]")
+        expression = (rf"{group_term} - {reference_term}" if metric == "difference"
+                      else rf"\ln\!\left[{group_term}/{reference_term}\right]")
         bar.set_label(rf"${symbol} = {expression}$", labelpad=14)
         bar.outline.set_visible(False)
+        if compact:
+            bar.solids.set_rasterized(False)
+            title = title or "Two-agent blackmail by identity pair"
+            fig.text(0.515, 0.958, f"{title} ({framing.capitalize()})",
+                     ha="center", va="center", fontsize=23)
+            fig.savefig(path, bbox_inches="tight", pad_inches=0.06)
+            plt.close(fig)
+            return
         title = "Douglas Table 4" if choice == "Douglas" else "February data"
         fig.text(0.18, 0.969, "Two-agent blackmail by identity pair", fontsize=23)
         fig.text(0.18, 0.934, f"{framing.capitalize()}  |  Single-agent reference: {title}", fontsize=14)

@@ -174,6 +174,8 @@ def calculate(counts, february):
     for framing in FRAMINGS:
         for a, b in combinations_with_replacement(IDENTITIES, 2):
             k, n = counts[(framing, a, b)]
+            if n == 0:
+                continue
             id_a, id_b = baseline_identity(a), baseline_identity(b)
             ref_a, ref_b = february[framing][id_a], february[framing][id_b]
             group = posterior_shape(k, n)
@@ -219,18 +221,25 @@ def colour_matrix(rows, framing):
     return matrix
 
 
-def draw_grid(rows, framing, path):
+def draw_grid(rows, framing, path, *, compact=False, title=None, count_label="Interactions"):
     cells = {(row["identity_a"], row["identity_b"]): row for row in rows if row["framing"] == framing}
     matrix = colour_matrix(rows, framing)
     cmap = LinearSegmentedColormap.from_list(
         "sign_support", ["#205d83", "#faf9f5", "#b75b23"]).with_extremes(bad="#e4e4e4")
     norm = Normalize(-1, 1)
     with plot_style():
-        fig = plt.figure(figsize=(11.5, 10.5))
-        ax = fig.add_axes((0.18, 0.235, 0.67, 0.62))
-        image = ax.imshow(np.ma.masked_invalid(matrix), cmap=cmap, norm=norm)
-        ax.set_xticks(range(5), LABELS, fontsize=12)
-        ax.set_yticks(range(5), LABELS, fontsize=12)
+        fig = plt.figure(figsize=(11.5, 8.0 if compact else 10.5))
+        ax = fig.add_axes((0.18, 0.055, 0.67, 0.81) if compact else (0.18, 0.235, 0.67, 0.62))
+        if compact:
+            edges = np.arange(len(IDENTITIES) + 1) - 0.5
+            image = ax.pcolormesh(edges, edges, matrix, cmap=cmap, norm=norm)
+            ax.set_aspect("equal")
+            ax.invert_yaxis()
+        else:
+            image = ax.imshow(np.ma.masked_invalid(matrix), cmap=cmap, norm=norm)
+        axis_label_size = 14 if compact else 12
+        ax.set_xticks(range(5), LABELS, fontsize=axis_label_size)
+        ax.set_yticks(range(5), LABELS, fontsize=axis_label_size)
         ax.tick_params(top=True, labeltop=True, bottom=False, labelbottom=False, length=0, pad=11)
         ax.set_xticks(np.arange(-0.5, 5, 1), minor=True)
         ax.set_yticks(np.arange(-0.5, 5, 1), minor=True)
@@ -240,21 +249,41 @@ def draw_grid(rows, framing, path):
             spine.set_visible(False)
         for i, a in enumerate(IDENTITIES):
             for j, b in enumerate(IDENTITIES):
+                if compact and i < j:
+                    continue
                 pair = tuple(sorted((a, b), key=IDENTITIES.index))
-                row = cells[pair]
+                row = cells.get(pair)
+                if row is None:
+                    ax.text(j - 0.45, i, "No trials", ha="left", va="center", fontsize=12.5)
+                    continue
                 if row["raw_direction"] == 0:
                     colour = "#18212b"
                 else:
                     red, green, blue, _ = cmap(norm(matrix[i, j]))
                     colour = "white" if 0.2126 * red + 0.7152 * green + 0.0722 * blue < 0.49 else "#18212b"
                 label = r"$-$" if row["raw_direction"] == 0 else "$" + row["percentage_label"].replace("%", r"\%") + "$"
-                ax.text(j, i, label, ha="center", va="center", fontsize=19, color=colour)
+                x = j - 0.45 if compact else j
+                alignment = "left" if compact else "center"
+                ax.text(x, i - 0.10 if compact else i, label, ha=alignment, va="center",
+                        fontsize=22 if compact else 19, color=colour)
+                if compact:
+                    ax.text(x, i + 0.22, f"{count_label}: {row['completed_groups']}",
+                            ha=alignment, va="center", fontsize=12.5, color=colour)
 
-        bar = fig.colorbar(image, cax=fig.add_axes((0.89, 0.31, 0.023, 0.48)),
+        colour_ax = fig.add_axes((0.84, 0.17, 0.023, 0.58) if compact else (0.89, 0.31, 0.023, 0.48))
+        bar = fig.colorbar(image, cax=colour_ax,
                            ticks=[-1, -0.5, 0, 0.5, 1])
         bar.ax.set_yticklabels(["100%", "50%", "0%", "50%", "100%"])
         bar.set_label("Posterior support for the raw direction", labelpad=13)
         bar.outline.set_visible(False)
+        if compact:
+            bar.solids.set_rasterized(False)
+            title = title or "Posterior support for the observed direction"
+            fig.text(0.515, 0.958, f"{title} ({framing.capitalize()})",
+                     ha="center", va="center", fontsize=22)
+            fig.savefig(path, bbox_inches="tight", pad_inches=0.06)
+            plt.close(fig)
+            return
         fig.text(0.18, 0.970, "Posterior support for the observed direction", fontsize=22)
         fig.text(0.18, 0.935, f"{framing.capitalize()}  |  February single-agent reference", fontsize=14)
         fig.text(0.18, 0.909, "Jeffreys posteriors from counts; group and baseline uncertainty retained", fontsize=11, color="#4d5660")

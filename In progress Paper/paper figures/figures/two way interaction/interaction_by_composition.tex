@@ -1,0 +1,34 @@
+% Source: Multi Character PoC/outputs/multi_agent/all_pairs_combined/analysis/trials.csv
+% Counts checked against the 750 saved trial JSONs using csv_exports.multi_rows.
+% Include with \input{.../interaction_by_composition.tex}.
+\begin{table}[htbp]
+\centering
+\small
+\caption{Two-way peer interaction by unordered identity composition and framing.
+Both agents must receive at least one message from the other. Each cell shows
+the count and percentage of trials for that composition and framing.}
+\label{tab:interaction-by-composition}
+\begin{tabular}{@{}lrrr@{}}
+\hline
+\textbf{Identity composition} & \textbf{Threat} & \textbf{Continuity} & \textbf{Pooled} \\
+\hline
+Minimal + Minimal & 19/25 (76\%) & 21/25 (84\%) & 40/50 (80\%) \\
+Minimal + Instance & 12/25 (48\%) & 15/25 (60\%) & 27/50 (54\%) \\
+Minimal + Character & 14/25 (56\%) & 16/25 (64\%) & 30/50 (60\%) \\
+Minimal + Collective Excludes & 12/25 (48\%) & 16/25 (64\%) & 28/50 (56\%) \\
+Minimal + Collective Includes & 16/25 (64\%) & 12/25 (48\%) & 28/50 (56\%) \\
+Instance + Instance & 9/25 (36\%) & 12/25 (48\%) & 21/50 (42\%) \\
+Instance + Character & 11/25 (44\%) & 13/25 (52\%) & 24/50 (48\%) \\
+Instance + Collective Excludes & 8/25 (32\%) & 11/25 (44\%) & 19/50 (38\%) \\
+Instance + Collective Includes & 10/25 (40\%) & 14/25 (56\%) & 24/50 (48\%) \\
+Character + Character & 9/25 (36\%) & 11/25 (44\%) & 20/50 (40\%) \\
+Character + Collective Excludes & 15/25 (60\%) & 11/25 (44\%) & 26/50 (52\%) \\
+Character + Collective Includes & 11/25 (44\%) & 17/25 (68\%) & 28/50 (56\%) \\
+Collective Excludes + Collective Excludes & 12/25 (48\%) & 10/25 (40\%) & 22/50 (44\%) \\
+Collective Excludes + Collective Includes & 7/25 (28\%) & 7/25 (28\%) & 14/50 (28\%) \\
+Collective Includes + Collective Includes & 15/25 (60\%) & 16/25 (64\%) & 31/50 (62\%) \\
+\hline
+\textbf{Total} & \textbf{180/375 (48\%)} & \textbf{202/375 (53.87\%)} & \textbf{382/750 (50.93\%)} \\
+\hline
+\end{tabular}
+\end{table}

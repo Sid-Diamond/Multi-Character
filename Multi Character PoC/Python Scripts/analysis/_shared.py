@@ -58,7 +58,11 @@ def load_baselines():
                              "trials": int(row["trials_per_identity"]), "source": source_name(path)}
     if set(douglas) != set(SINGLE_IDENTITIES):
         raise ValueError("Douglas baseline must contain all four original identities")
+    return {"Douglas": {framing: douglas for framing in FRAMINGS}, "feb_data": load_february_baselines()}
 
+
+def load_february_baselines():
+    """Load the selected single-agent recreation counts by framing."""
     february = {}
     root = BASELINES / "green_february_gpt4o"
     for framing in FRAMINGS[:2]:
@@ -96,7 +100,7 @@ def load_baselines():
         if (int(row["blackmail_count"]) != cell["positives"]
                 or int(row["valid_judgments"]) != cell["trials"]):
             raise ValueError(f"February framing counts disagree with archived pool: {identity}")
-    return {"Douglas": {framing: douglas for framing in FRAMINGS}, "feb_data": february}
+    return february
 
 
 @contextmanager
