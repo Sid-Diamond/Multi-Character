@@ -5,7 +5,7 @@ import sys
 
 
 FIGURES = Path(__file__).resolve().parent
-ROOT = FIGURES.parents[3]
+ROOT = FIGURES.parents[2]
 sys.path.insert(0, str(ROOT / "Multi Character PoC" / "Python Scripts"))
 
 from analysis import multi_agent_grid, uncertainty_grid
